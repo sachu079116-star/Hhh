@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bam Lahri Canteen & Tea Center</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
+    <style>
+        :root {
+            --navy: #000080;
+            --gold: #EFBF04;
+            --white: #FFFFFF;
+            --charcoal: #36454F;
+            --black: #000000;
+        }
+
+        /* Background Pattern: Subtle dots using Navy/Yellow */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            background-color: var(--white);
+            background-image: radial-gradient(var(--navy) 0.5px, transparent 0.5px), radial-gradient(var(--gold) 0.5px, var(--white) 0.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            color: var(--black);
+        }
+
+        /* Header Layout */
+        header {
+            background-color: var(--navy);
+            color: var(--gold);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .shop-brand { font-size: 1.2rem; font-weight: bold; }
+
+        .search-bar {
+            flex-grow: 1;
+            margin: 0 20px;
+            max-width: 500px;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 8px;
+            border-radius: 4px;
+            border: none;
+        }
+
+        .header-icons { font-size: 1.5rem; display: flex; gap: 15px; }
+        .icon { cursor: pointer; color: var(--gold); text-decoration: none; }
+
+        /* Sorting & Filters */
+        .controls {
+            background: var(--white);
+            padding: 10px;
+            display: flex;
+            justify-content: space-around;
+            border-bottom: 1px solid #ddd;
+        }
+
+        /* 2-Column Grid Layout (Flipkart Style) */
+        .product-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .product-card {
+            background: var(--white);
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .product-card img { width: 100%; height: 140px; object-fit: contain; }
+        .price { font-weight: bold; color: var(--navy); font-size: 1.1rem; }
+        .original-price { text-decoration: line-through; color: gray; font-size: 0.8rem; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+        .btn-cart { background: var(--charcoal); color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; }
+        .btn-buy { background: var(--gold); color: var(--navy); border: none; padding: 8px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+
+        /* Cash Memo Overlay */
+        #cash-memo {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border: 5px solid var(--navy);
+            z-index: 2000;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .memo-header { border-bottom: 2px dashed var(--black); margin-bottom: 10px; padding-bottom: 10px; text-align: center; }
+        
+        /* Registration Modal */
+        #auth-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 3000;
+        }
+        .modal-content { background: white; padding: 30px; border-radius: 10px; width: 80%; max-width: 400px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-modal">
+        <div class="modal-content">
+            <h2 style="color: var(--navy)">Registration</h2>
+            <p>Enter details to enter Bam Lahri Canteen</p>
+            <input type="text" id="cust-name" placeholder="Your Name" style="width: 100%; padding: 10px; margin: 10px 0;"><br>
+            <input type="number" id="cust-phone" placeholder="Phone Number" style="width: 100%; padding: 10px; margin: 10px 0;"><br>
+            <button onclick="registerUser()" style="background: var(--gold); padding: 10px 20px; border: none; font-weight: bold;">Login / Register</button>
+        </div>
+    </div>
+
+    <header>
+        <div class="shop-brand">Bam Lahri Canteen</div>
+        <div class="search-bar">
+            <input type="text" placeholder="Search tea, boots, snacks...">
+        </div>
+        <div class="header-icons">
+            <span class="icon">❤️</span>
+            <span class="icon" onclick="showCart()">🛒</span>
+        </div>
+    </header>
+
+    <div class="controls">
+        <select onchange="sortItems(this.value)">
+            <option value="popularity">Sort by Popularity</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+        </select>
+        <button style="border:none; background:none;">Filters 🔍</button>
+    </div>
+
+    <main class="product-grid" id="product-container">
+        </main>
+
+    <div id="cash-memo">
+        <div id="memo-content">
+            <div class="memo-header">
+                <h3>BAM LAHRI CANTEEN & TEA CENTER</h3>
+                <p>Proprietor: Ravindra | 7300460569</p>
+            </div>
+            <div id="memo-details"></div>
+            <hr>
+            <div id="qrcode-container" style="text-align: center;">
+                <canvas id="upi-qr"></canvas>
+                <p>Scan to Pay via PhonePe/GPay</p>
+            </div>
+        </div>
+        <button onclick="downloadReceipt()" style="width: 100%; padding: 10px; background: var(--navy); color: white; border: none;">Download Receipt</button>
+        <button onclick="closeMemo()" style="width: 100%; padding: 10px; margin-top: 5px;">Close & Keep Shopping</button>
+    </div>
+
+    <script>
+        const products = [
+            { id: 1, name: "Pulse Candy", price: 1, img: "https://via.placeholder.com/150", cat: "Candy" },
+            { id: 2, name: "Tea & Samosa Combo", price: 25, img: "https://via.placeholder.com/150", cat: "Canteen" },
+            { id: 3, name: "DM Boots (Black)", price: 1250, img: "https://via.placeholder.com/150", cat: "Gear" },
+            { id: 4, name: "White PT Shoes", price: 450, img: "https://via.placeholder.com/150", cat: "Gear" },
+            { id: 5, name: "Special Coffee", price: 20, img: "https://via.placeholder.com/150", cat: "Canteen" },
+            { id: 6, name: "Navy Blue Beret", price: 180, img: "https://via.placeholder.com/150", cat: "Uniform" }
+            // Imagine 250+ more items here
+        ];
+
+        let userName = "";
+        let userPhone = "";
+
+        function registerUser() {
+            userName = document.getElementById('cust-name').value;
+            userPhone = document.getElementById('cust-phone').value;
+            if(userName && userPhone) {
+                document.getElementById('auth-modal').style.display = 'none';
+                alert(`Namaste! I am Ravi, owner of Bam Lahri Canteen & Tea Centre...\n(Full Welcome Message Displayed)`);
+            } else {
+                alert("Please enter Name and Phone");
+            }
+        }
+
+        function renderProducts(items) {
+            const container = document.getElementById('product-container');
+            container.innerHTML = items.map(p => `
+                <div class="product-card">
+                    <img src="${p.img}" alt="${p.name}">
+                    <div style="font-weight:bold; height: 40px;">${p.name}</div>
+                    <div class="price">₹${p.price}</div>
+                    <div class="btn-group">
+                        <button class="btn-cart" onclick="addToCart(${p.id})">Add to Cart</button>
+                        <button class="btn-buy" onclick="checkout(${p.id})">Buy Now</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function checkout(id) {
+            const p = products.find(x => x.id === id);
+            const memo = document.getElementById('cash-memo');
+            const details = document.getElementById('memo-details');
+            
+            details.innerHTML = `
+                <p><strong>Customer:</strong> ${userName}</p>
+                <p><strong>Phone:</strong> ${userPhone}</p>
+                <p><strong>Item:</strong> ${p.name}</p>
+                <p><strong>Total:</strong> ₹${p.price}</p>
+                <p><strong>POD Code:</strong> BL-${Math.floor(Math.random()*9000)+1000}</p>
+            `;
+
+            const upiLink = `upi://pay?pa=7300460569-3@ybl&pn=Ravindra&am=${p.price}&cu=INR`;
+            QRCode.toCanvas(document.getElementById('upi-qr'), upiLink, function (error) {
+                if (error) console.error(error);
+            });
+
+            memo.style.display = 'block';
+        }
+
+        function closeMemo() {
+            document.getElementById('cash-memo').style.display = 'none';
+        }
+
+        renderProducts(products);
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bam Lahri Canteen & Tea Center</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js"></script>
+    <style>
+        :root {
+            --navy: #000080;
+            --gold: #EFBF04;
+            --white: #FFFFFF;
+            --charcoal: #36454F;
+            --black: #000000;
+        }
+
+        /* Background Pattern: Subtle dots using Navy/Yellow */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            background-color: var(--white);
+            background-image: radial-gradient(var(--navy) 0.5px, transparent 0.5px), radial-gradient(var(--gold) 0.5px, var(--white) 0.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            color: var(--black);
+        }
+
+        /* Header Layout */
+        header {
+            background-color: var(--navy);
+            color: var(--gold);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .shop-brand { font-size: 1.2rem; font-weight: bold; }
+
+        .search-bar {
+            flex-grow: 1;
+            margin: 0 20px;
+            max-width: 500px;
+        }
+
+        .search-bar input {
+            width: 100%;
+            padding: 8px;
+            border-radius: 4px;
+            border: none;
+        }
+
+        .header-icons { font-size: 1.5rem; display: flex; gap: 15px; }
+        .icon { cursor: pointer; color: var(--gold); text-decoration: none; }
+
+        /* Sorting & Filters */
+        .controls {
+            background: var(--white);
+            padding: 10px;
+            display: flex;
+            justify-content: space-around;
+            border-bottom: 1px solid #ddd;
+        }
+
+        /* 2-Column Grid Layout (Flipkart Style) */
+        .product-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .product-card {
+            background: var(--white);
+            border: 1px solid #eee;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .product-card img { width: 100%; height: 140px; object-fit: contain; }
+        .price { font-weight: bold; color: var(--navy); font-size: 1.1rem; }
+        .original-price { text-decoration: line-through; color: gray; font-size: 0.8rem; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+        .btn-cart { background: var(--charcoal); color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; }
+        .btn-buy { background: var(--gold); color: var(--navy); border: none; padding: 8px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+
+        /* Cash Memo Overlay */
+        #cash-memo {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border: 5px solid var(--navy);
+            z-index: 2000;
+            width: 90%;
+            max-width: 400px;
+        }
+
+        .memo-header { border-bottom: 2px dashed var(--black); margin-bottom: 10px; padding-bottom: 10px; text-align: center; }
+        
+        /* Registration Modal */
+        #auth-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 3000;
+        }
+        .modal-content { background: white; padding: 30px; border-radius: 10px; width: 80%; max-width: 400px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-modal">
+        <div class="modal-content">
+            <h2 style="color: var(--navy)">Registration</h2>
+            <p>Enter details to enter Bam Lahri Canteen</p>
+            <input type="text" id="cust-name" placeholder="Your Name" style="width: 100%; padding: 10px; margin: 10px 0;"><br>
+            <input type="number" id="cust-phone" placeholder="Phone Number" style="width: 100%; padding: 10px; margin: 10px 0;"><br>
+            <button onclick="registerUser()" style="background: var(--gold); padding: 10px 20px; border: none; font-weight: bold;">Login / Register</button>
+        </div>
+    </div>
+
+    <header>
+        <div class="shop-brand">Bam Lahri Canteen</div>
+        <div class="search-bar">
+            <input type="text" placeholder="Search tea, boots, snacks...">
+        </div>
+        <div class="header-icons">
+            <span class="icon">❤️</span>
+            <span class="icon" onclick="showCart()">🛒</span>
+        </div>
+    </header>
+
+    <div class="controls">
+        <select onchange="sortItems(this.value)">
+            <option value="popularity">Sort by Popularity</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+        </select>
+        <button style="border:none; background:none;">Filters 🔍</button>
+    </div>
+
+    <main class="product-grid" id="product-container">
+        </main>
+
+    <div id="cash-memo">
+        <div id="memo-content">
+            <div class="memo-header">
+                <h3>BAM LAHRI CANTEEN & TEA CENTER</h3>
+                <p>Proprietor: Ravindra | 7300460569</p>
+            </div>
+            <div id="memo-details"></div>
+            <hr>
+            <div id="qrcode-container" style="text-align: center;">
+                <canvas id="upi-qr"></canvas>
+                <p>Scan to Pay via PhonePe/GPay</p>
+            </div>
+        </div>
+        <button onclick="downloadReceipt()" style="width: 100%; padding: 10px; background: var(--navy); color: white; border: none;">Download Receipt</button>
+        <button onclick="closeMemo()" style="width: 100%; padding: 10px; margin-top: 5px;">Close & Keep Shopping</button>
+    </div>
+
+    <script>
+        const products = [
+            { id: 1, name: "Pulse Candy", price: 1, img: "https://via.placeholder.com/150", cat: "Candy" },
+            { id: 2, name: "Tea & Samosa Combo", price: 25, img: "https://via.placeholder.com/150", cat: "Canteen" },
+            { id: 3, name: "DM Boots (Black)", price: 1250, img: "https://via.placeholder.com/150", cat: "Gear" },
+            { id: 4, name: "White PT Shoes", price: 450, img: "https://via.placeholder.com/150", cat: "Gear" },
+            { id: 5, name: "Special Coffee", price: 20, img: "https://via.placeholder.com/150", cat: "Canteen" },
+            { id: 6, name: "Navy Blue Beret", price: 180, img: "https://via.placeholder.com/150", cat: "Uniform" }
+            // Imagine 250+ more items here
+        ];
+
+        let userName = "";
+        let userPhone = "";
+
+        function registerUser() {
+            userName = document.getElementById('cust-name').value;
+            userPhone = document.getElementById('cust-phone').value;
+            if(userName && userPhone) {
+                document.getElementById('auth-modal').style.display = 'none';
+                alert(`Namaste! I am Ravi, owner of Bam Lahri Canteen & Tea Centre...\n(Full Welcome Message Displayed)`);
+            } else {
+                alert("Please enter Name and Phone");
+            }
+        }
+
+        function renderProducts(items) {
+            const container = document.getElementById('product-container');
+            container.innerHTML = items.map(p => `
+                <div class="product-card">
+                    <img src="${p.img}" alt="${p.name}">
+                    <div style="font-weight:bold; height: 40px;">${p.name}</div>
+                    <div class="price">₹${p.price}</div>
+                    <div class="btn-group">
+                        <button class="btn-cart" onclick="addToCart(${p.id})">Add to Cart</button>
+                        <button class="btn-buy" onclick="checkout(${p.id})">Buy Now</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function checkout(id) {
+            const p = products.find(x => x.id === id);
+            const memo = document.getElementById('cash-memo');
+            const details = document.getElementById('memo-details');
+            
+            details.innerHTML = `
+                <p><strong>Customer:</strong> ${userName}</p>
+                <p><strong>Phone:</strong> ${userPhone}</p>
+                <p><strong>Item:</strong> ${p.name}</p>
+                <p><strong>Total:</strong> ₹${p.price}</p>
+                <p><strong>POD Code:</strong> BL-${Math.floor(Math.random()*9000)+1000}</p>
+            `;
+
+            const upiLink = `upi://pay?pa=7300460569-3@ybl&pn=Ravindra&am=${p.price}&cu=INR`;
+            QRCode.toCanvas(document.getElementById('upi-qr'), upiLink, function (error) {
+                if (error) console.error(error);
+            });
+
+            memo.style.display = 'block';
+        }
+
+        function closeMemo() {
+            document.getElementById('cash-memo').style.display = 'none';
+        }
+
+        renderProducts(products);
+    </script>
+</body>
+</html><div class="banner-slider" style="background: var(--navy); color: var(--gold); padding: 40px 20px; text-align: center; border-bottom: 5px solid var(--gold);">
+    <div id="welcome-slide">
+        <h1 style="margin:0;">Bam Lahri Canteen</h1>
+        <p style="color: var(--white); font-style: italic;">"खम्मा घणी सा! सेवा रो मोको जरूर दीजो सा!"</p>
+        <button style="background: var(--gold); border: none; padding: 10px 20px; font-weight: bold; cursor: pointer; border-radius: 5px;">View Today's Specials</button>
+    </div>
+</div>
